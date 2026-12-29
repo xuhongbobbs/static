@@ -130,6 +130,7 @@
     }
     stop(){
       cancelAnimationFrame(this.id);this.active=false;this.reset();
+      this.onSilence?.();
       this.g.clearRect(0,0,this.w||0,this.h||0);
     }
     shoot(x,y,heart=false){
@@ -165,13 +166,17 @@
         [6880,.10,.299,0,.102,1,580],
         [6980,.91,.310,0,.101,0,590]
       ];
+      // The same clock drives the audio scheduler and visual timeline.
+      for(const [dt,x,y,type,radius,pal,delay] of this.queue)
+        this.onPlan?.({x:x*this.w,y:y*this.h,type,radius,pal,at:this.cue+dt+delay});
     }
     launch(x,y,type,radius,pal,at,delay){
       if(this.rockets.length>=8)this.rockets.shift();
+      this.onPlan?.({x,y,type,radius,pal,at:at+delay});
       this.rockets.push({x,y,type,radius,pal,at,delay,
         from:this.w*(x<this.w*.5?.24:.76)+(x-this.w*.5)*.12, bend:between(-1,1)*this.scale*.05});
     }
-    explode(x,y,type,radius,pal,at){
+    explode(x,y,type,radius,pal,at,frameTime=at){
       const s=this.scale, r=radius*s, colors=palettes[pal], heart=type===1, willow=type===2;
       const big=heart&&radius>.39, life=big?2.83:heart?2.45:willow?2.28:1.77;
       const pts=[];
@@ -211,6 +216,9 @@
       if(this.shells.length>=8)this.shells.shift();
       this.shells.push({x,y,type,at,colors,life,r,pts,
         g:s*(heart?.019:willow?.043:.032),spark:between(0,20)});
+      // Sound belongs to the first frame of the burst, not the launch.
+      // A background tab may resume halfway through a shell's lifetime.
+      if(frameTime-at<450)this.onBurst?.({x,y,type,radius,pal,at});
     }
     light(x,y,size,col,a){
       if(a<.012||size<.3)return;
@@ -317,7 +325,7 @@
         if(t<0)continue;
         if(t>=o.delay){
           this.rockets.splice(i,1);
-          if(t<o.delay+2800)this.explode(o.x,o.y,o.type,o.radius,o.pal,o.at+o.delay);
+          if(t<o.delay+2800)this.explode(o.x,o.y,o.type,o.radius,o.pal,o.at+o.delay,tm);
         } else if(o.type===1){
           this.comet(o,t,-1);this.comet(o,t,1);
         }else this.comet(o,t,0);

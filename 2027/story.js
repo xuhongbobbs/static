@@ -2,37 +2,105 @@
 'use strict';
 const $=s=>document.getElementById(s), stage=$('stage'),song=$('song'), fire=new Fireworks($('sky')), front=$('front'),pond=$('pond'),lamp=$('floatLamp');
 const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-const drawing=new RibbonSky($('paint'),{tap:launch,drawn:()=>{reportDrawing();soundEffect(.18,0.65)}});
+const drawing=new RibbonSky($('paint'),{tap:launch,drawn:()=>{reportDrawing();burstSound({x:W/2,type:3,radius:.12})}});
 let phase='home', W,H,dpr, music=false,mute=false,ctx,burstAudio,shotFetch,fadeFrame,toastTimer,frame,last=0;
 const C=$('air'),g=C.getContext('2d'),tau=Math.PI*2,R=Math.random,clamp=(a,b,c)=>Math.max(b,Math.min(a,c));
 const wait=(ms,fn)=>setTimeout(fn,ms);
 function appear(node,ms=640){node.hidden=false;node.animate?.([{opacity:0},{opacity:1}],{duration:ms,easing:'ease-out'})}
 function hint(text){clearTimeout(toastTimer);$('toast').textContent=text;appear($('toast'));toastTimer=wait(2400,()=>$('toast').hidden=true)}
 function look(name){stage.dataset.look=name}
+let musicBus,duck,fxOut,volume=.41,prevHit=-1e4;
+const audible=new Set(),planned=new Set();
+function setVolume(v){
+ volume=clamp(v,0,1);
+ if(musicBus)musicBus.gain.value=volume;else song.volume=volume;
+}
 function easeVolume(v,seconds=.8){
- const start=song.volume,t=performance.now();cancelAnimationFrame(fadeFrame);
- function tick(now){const f=clamp((now-t)/(seconds*1000),0,1);song.volume=clamp(start+(v-start)*f,0,1);if(f<1)fadeFrame=requestAnimationFrame(tick)}
+ const start=volume,t=performance.now();cancelAnimationFrame(fadeFrame);
+ function tick(now){const f=clamp((now-t)/(seconds*1000),0,1);setVolume(start+(v-start)*f);if(f<1)fadeFrame=requestAnimationFrame(tick)}
  fadeFrame=requestAnimationFrame(tick)
 }
 function noteState(){
  const b=$('sound');b.classList.toggle('off',mute);b.setAttribute('aria-pressed',String(music));b.setAttribute('aria-label',music?'关闭音乐':'开启音乐')
 }
+function loadBursts(){
+ if(!ctx||shotFetch||burstAudio)return;
+ shotFetch=fetch('media/bursts.mp3').then(r=>{if(!r.ok)throw Error('audio');return r.arrayBuffer()})
+  .then(data=>new Promise((resolve,reject)=>ctx.decodeAudioData(data,resolve,reject)))
+  .then(decoded=>{burstAudio=decoded})
+  .catch(()=>{shotFetch=null});
+}
+function startMixer(){
+ if(!ctx){
+  const AudioEngine=window.AudioContext||window.webkitAudioContext;
+  if(!AudioEngine)return;
+  ctx=new AudioEngine({latencyHint:'interactive'});
+  fxOut=ctx.createGain();fxOut.connect(ctx.destination);
+  // Apply music gain consistently even where HTML audio volume is read-only.
+  if(ctx.createMediaElementSource){
+   const bus=ctx.createGain(),d=ctx.createGain();
+   bus.gain.value=volume;bus.connect(d);d.connect(ctx.destination);
+   const input=ctx.createMediaElementSource(song);input.connect(bus);
+   musicBus=bus;duck=d;song.volume=1;
+  }
+ }
+ if(ctx.state!=='running')ctx.resume().catch(()=>{});
+ loadBursts();
+}
 function play(){
- mute=false;music=true;song.volume=.41;noteState();
- const playing=song.play();playing?.catch(()=>{if(!document.hidden&&!mute){music=false;noteState();hint('轻触右上角，打开音乐')}})
- try{
-  if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
-  if(ctx.state==='suspended')ctx.resume().catch(()=>{});
-  if(!shotFetch)shotFetch=fetch('media/bloom.mp3').then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(b=>burstAudio=b).catch(()=>{})
- }catch(e){}
+ mute=false;music=true;noteState();
+ try{startMixer()}catch(e){loadBursts()}
+ setVolume(volume);
+ const playing=song.play();playing?.catch(()=>{if(!document.hidden&&!mute&&music){music=false;noteState();hint('轻触左上角，打开音乐')}})
 }
-function soundEffect(level=.28,offset=0){
- if(!music||!burstAudio||!ctx||document.hidden)return;
- const node=ctx.createBufferSource(),gain=ctx.createGain();
- node.buffer=burstAudio;node.playbackRate.value=.94+R()*.12;gain.gain.value=level;node.connect(gain);gain.connect(ctx.destination);node.start(0,offset)
+function resetSounds(){
+ for(const node of audible){try{node.stop()}catch(e){}}
+ audible.clear();planned.clear();prevHit=-1e4;
+ if(duck){duck.gain.cancelScheduledValues(0);duck.gain.value=1}
 }
-$('sound').onclick=()=>{if(music){music=false;mute=true;song.pause();ctx?.suspend().catch(()=>{});noteState()}else play()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){song.pause();if(ctx)ctx.suspend().catch(()=>{})}else if(music)play()});
+function hush(){
+ song.pause();resetSounds();
+ if(ctx&&ctx.state==='running')ctx.suspend().catch(()=>{});
+}
+function burstSound({x,type,radius,at=performance.now()}){
+ if(!music||mute||document.hidden||$('note').open||$('photo').open||!ctx||!fxOut)return;
+ if(!burstAudio){loadBursts();return}
+ if(ctx.state!=='running')return;
+ const now=performance.now();
+ if(planned.has(at)||now-at>450)return;
+ for(const old of planned)if(old<now-3000)planned.delete(old);
+ planned.add(at);
+ const gap=Math.abs(at-prevHit);
+ if(gap<54)return;
+ const latency=Math.min(.085,ctx.outputLatency||ctx.baseLatency||0);
+ const when=ctx.currentTime+Math.max(0,(at-now)/1000-latency);
+ const hand=type===3,large=type===1||type===2||radius>=.245;
+ const variant=hand||radius<=.15?0:large?2:1;
+ const level=hand?.50:large?.69:radius<.15?.40:.55;
+ const distance=phase==='letter'?.54:phase==='last'&&radius<.15?.5:1;
+ const scale=gap<165?.39:gap<275?.62:1;
+ const gain=ctx.createGain(),node=ctx.createBufferSource();
+ gain.gain.value=level*scale*distance;
+ node.buffer=burstAudio;node.playbackRate.value=(hand?1.10:1)*(.9+R()*.2);
+ node.connect(gain);
+ if(ctx.createStereoPanner){
+  const stereo=ctx.createStereoPanner();
+  stereo.pan.value=clamp((x/W-.5)*.9,-.42,.42);
+  gain.connect(stereo);stereo.connect(fxOut);
+ }else gain.connect(fxOut);
+ node.onended=()=>{audible.delete(node);node.disconnect();gain.disconnect()};
+ // Three gapless two-second slots contain the light, regular and large shells.
+ node.start(when,variant*2,1.94);audible.add(node);prevHit=at;
+ if(duck&&distance===1){
+  duck.gain.setTargetAtTime(large?.66:.77,when,.008);
+  duck.gain.setTargetAtTime(1,when+.125,.078);
+ }
+}
+fire.onPlan=burstSound;
+fire.onBurst=burstSound;
+fire.onSilence=resetSounds;
+$('sound').onclick=()=>{if(music){music=false;mute=true;hush();noteState()}else play()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hush();else if(music)play()});
 const ripples=[],particles=[],embers=Array.from({length:65},()=>[R(),R(),R()*tau,R()*1.65+.4,.45+R()*.66]);
 const glow=document.createElement('canvas');glow.width=glow.height=100;
 let b=glow.getContext('2d'),gradient=b.createRadialGradient(50,50,0,50,50,50);
@@ -237,7 +305,7 @@ function reportDrawing(){
 function launch(x,y,heart=false){
  if(!['free','letter','last'].includes(phase))return;
  clearForDrawing();
- const s=fire.scale*(heart?.334:.158);fire.shoot(clamp(x,s,W-s),clamp(y,H*.026+s,H*.49-s),heart);soundEffect(.35,.4);
+ const s=fire.scale*(heart?.334:.158);fire.shoot(clamp(x,s,W-s),clamp(y,H*.026+s,H*.49-s),heart);
  if(phase==='free'){
   played=true;$('coach').style.opacity='0';$('tip').textContent=heart?'这一颗心，被你发现啦。':'划过夜空，试着画一朵自己的烟花。';
  }
@@ -249,16 +317,17 @@ function explore(){
  $('playBar').hidden=false;
 }
 function grand(){
+ if(music&&ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});
  if(phase==='show')return;phase='show';paintOff();clearTimeout(restoreLine);clearInterval(autoShow);fire.stop();fire.start();clearWords();
  $('coach').hidden=$('playBar').hidden=$('endTools').hidden=$('seal').hidden=true;
  $('phrase').classList.remove('final');phrase('');
  const numerals=$('clock');
  function count(n){numerals.textContent=n;numerals.animate([{transform:'translateY(-50%) scale(.72)',opacity:0},{transform:'translateY(-50%) scale(1)',opacity:1,offset:.3},{opacity:1,offset:.75},{transform:'translateY(-50%) scale(1.08)',opacity:0}],{duration:980,fill:'forwards'})}
  count(3);wait(1000,()=>count(2));wait(2000,()=>count(1));
- easeVolume(.55,4);
+ easeVolume(.41,4);
  wait(3000,()=>{
   numerals.textContent='';fire.finale();
-  [0,1270,2660,5550,6060,6840].forEach((x,i)=>wait(x,()=>soundEffect(i===2?.48:.265,.46)));
+
   wait(930,()=>skyName('2027',2370,.246,.45));
   wait(1660,()=>phrase('贵贵，新年快乐。'));
   wait(3900,()=>phrase(''));
@@ -275,10 +344,10 @@ function grand(){
  })
 }
 $('count').onclick=$('again').onclick=grand;
-$('seal').onclick=()=>{if(phase!=='letter')return;clearInterval(autoShow);paintOff();$('note').showModal();easeVolume(.23);$('seal').hidden=true};
+$('seal').onclick=()=>{if(phase!=='letter')return;clearInterval(autoShow);resetSounds();paintOff();$('note').showModal();easeVolume(.23);$('seal').hidden=true};
 $('look').onclick=()=>$('note').close();
 $('note').onclose=()=>{
- phase='last';easeVolume(.41,2);fire.shoot(.5*W,.201*H,true);fire.keepHeart(motion);soundEffect(.32,.45);
+ phase='last';easeVolume(.41,2);fire.shoot(.5*W,.201*H,true);fire.keepHeart(motion);
  $('phrase').classList.add('final');
  wait(1730,()=>phrase('下一场烟花，还想陪你看。'));
  wait(3250,()=>{
@@ -297,7 +366,7 @@ $('save').onclick=async()=>{
  try{
   if(!print)print=await window.makeCard();
   if(phase!=='last')return;
-  $('artPrint').src=print;$('download').href=print;$('photo').showModal()
+  resetSounds();$('artPrint').src=print;$('download').href=print;$('photo').showModal()
  }catch(e){hint('没能打开纪念画，请再点一次。')}finally{pending=false}
 };
 document.querySelector('#photo .x').onclick=()=>$('photo').close();

@@ -2,102 +2,84 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1e112e">
-<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#101928"><meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <title>烟火三千，只为贵贵</title>
-<meta name="description" content="有句话，大能猫把它藏进了今晚的烟花里。">
-<link rel="icon" href="media/cat.webp">
-<link rel="preload" as="image" href="media/invite.webp">
-<link rel="preload" as="font" type="font/woff" href="media/song.woff" crossorigin>
-<link rel="stylesheet" href="style.css">
-<script defer src="fireworks.js"></script><script defer src="card.js"></script><script defer src="game.js"></script>
+<meta name="description" content="贵贵，想陪你看一场烟花。">
+<link rel="icon" href="media/lotus.webp">
+<link rel="preload" as="image" href="media/trio.webp">
+<link rel="preload" as="font" type="font/woff" href="media/song27.woff" crossorigin>
+<link rel="stylesheet" href="night.css">
+<script src="light.js" defer></script><script src="draw.js" defer></script><script src="print.js" defer></script><script src="story.js" defer></script>
 </head><body>
-<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true"><defs>
-<symbol id="note" viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="17" rx="3" ry="2.3"/><ellipse cx="17" cy="15" rx="3" ry="2.3"/></symbol>
-<symbol id="star" viewBox="0 0 60 60"><path fill="currentColor" d="M30 0Q32 27 53 30Q32 33 30 60Q28 33 7 30Q28 27 30 0"/><path fill="none" stroke="currentColor" stroke-width=".9" d="M30 8 34 25 49 30 34 35 30 52 26 35 11 30 26 25Z"/></symbol>
-<symbol id="paw" viewBox="0 0 32 32"><g fill="currentColor"><ellipse cx="5" cy="13" rx="3.2" ry="4.4" transform="rotate(-23 5 13)"/><ellipse cx="12" cy="7" rx="3.2" ry="4.6"/><ellipse cx="20" cy="7" rx="3.2" ry="4.6"/><ellipse cx="27" cy="13" rx="3.2" ry="4.4" transform="rotate(23 27 13)"/><path d="M8 20Q16 6 24 20C30 27 24 31 19 28Q16 26 13 28C6 31 2 26 8 20Z"/></g></symbol>
-<radialGradient id="lG" cx=".5" cy=".67" r=".72"><stop stop-color="#fffedf"/><stop offset=".32" stop-color="#ffdb7b"/><stop offset=".72" stop-color="#ff803e"/><stop offset="1" stop-color="#de3948"/></radialGradient>
-<symbol id="lamp" viewBox="0 0 126 160">
-<path d="M20 31Q60 8 106 31Q121 33 115 51L100 126Q62 141 26 126L11 51Q6 33 20 31Z" fill="url(#lG)" stroke="#ffca72"/>
-<path d="M16 34Q62 51 110 34M27 122Q64 133 100 122M34 38L43 129M92 38L83 129M63 41V131" stroke="#af3837" stroke-opacity=".42" stroke-width="1.6" fill="none"/>
-<path d="M23 29Q62 39 104 29M33 23Q62 29 93 23" fill="none" stroke="#fed98e" stroke-width="1.6"/>
-<ellipse cx="63" cy="126" rx="37" ry="6.6" fill="#feaf44" stroke="#ffedb4" stroke-width="2"/><ellipse cx="63" cy="125" rx="15" ry="4" fill="#fffce0"/>
-<path d="M62 88C35 70 56 60 63 73C72 60 89 70 62 88Z" fill="#bb3d3c" opacity=".85"/>
-</symbol></defs></svg>
-<audio id="bgm" src="media/river.mp3" loop preload="auto" playsinline></audio>
-<main id="world" data-part="home">
-<div class="water"></div><div id="drift" aria-hidden="true"></div><canvas id="fire" aria-hidden="true"></canvas>
-<section id="home" aria-label="烟火三千，只为贵贵">
- <div class="invitation">
-   <div class="inviteMark" aria-hidden="true"><i></i>跨 年 邀 请 函<i></i></div>
-   <img id="picture" width="1212" height="1297" src="media/invite.webp" alt="贵贵和草帽兔兔、虎斑猫在江边看烟花。谢谢你，陪我走过 2026。">
-   <button class="hot" id="enter" aria-label="开始游戏"></button>
-   <button class="hot" id="firstSound" aria-label="音乐" aria-pressed="false"></button>
-   <button class="hot" id="firstSave" aria-label="保存纪念卡"></button>
-   <button class="hot" id="firstBunny" aria-label="点一点贵贵兔"></button><button class="hot" id="firstCat" aria-label="点一点大能猫"></button>
-   <div class="inviteLine">有句话，我藏进了今晚的烟花里。<span>—— 大能猫 <svg><use href="#paw"/></svg></span></div>
+<audio loop id="song" preload="auto" playsinline src="media/river.mp3"></audio>
+<main id="stage" aria-label="烟火三千，只为贵贵" data-look="portrait">
+<div id="screen" aria-hidden="true">
+<img id="trio" class="plate" alt="" src="media/trio.webp" fetchpriority="high">
+<img id="river" class="plate" alt="" src="media/water.webp">
+<img id="boat" fetchpriority="low" class="plate" alt="" src="media/boat.webp">
+<div id="vignette"></div></div>
+<canvas id="sky" aria-hidden="true"></canvas><canvas id="air" aria-hidden="true"></canvas>
+<canvas id="paint" tabindex="0" role="button" aria-label="在夜空画烟花，轻点绽放，长按画心" hidden></canvas>
+<canvas id="names" aria-hidden="true"></canvas>
+<div id="glimmer"></div>
+<div id="front">
+ <h1><small>烟火三千<i></i>只为贵贵</small><img alt="陪你看烟花" src="media/ink.webp" fetchpriority="high"></h1>
+ <button class="pet bunny" aria-label="碰碰兔兔"></button><button class="pet cat" aria-label="碰碰大能猫"></button>
+ <button id="begin" aria-label="点亮莲灯"><i></i></button>
+ <button id="beginHint" class="caption">轻 触 莲 灯</button>
+</div>
+<div id="reach" hidden>
+ <div id="talk" aria-live="polite"><span id="actor"></span><div id="remark"></div></div>
+ <div id="pond" aria-label="划过水面的五点星光"></div>
+ <button class="pet bunny" aria-label="听贵贵兔说"></button><button class="pet cat" aria-label="听大能猫说"></button>
+ <div id="guide" class="caption">划过水面的五颗星</div>
+ <button id="floatLamp" aria-label="放出莲灯" hidden><img src="media/lotus.webp" alt="莲灯"></button>
+ <div id="wishUI" hidden>
+   <button id="whisper">写个心愿</button>
+   <button id="letGo" class="caption">向上轻推莲灯</button>
  </div>
-</section>
-<button hidden id="sound" aria-label="音乐" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#note"/></svg></button>
-<section id="hello" hidden>
- <div class="heading"><div class="kicker">花 间 初 遇</div><h1>贵贵，你来啦。</h1></div>
- <div class="friends">
- <button class="animal" data-voice="bunny" aria-label="听贵贵兔说"><span class="portrait bunny"><img alt="贵贵兔" src="media/bunny.webp"></span>贵贵兔</button>
- <button class="animal" data-voice="cat" aria-label="听大能猫说"><span class="portrait cat"><img alt="大能猫" src="media/cat.webp"></span>大能猫</button>
+</div>
+<div id="skyUI" hidden>
+ <div id="coach">在夜空画一笔，松手试试。</div>
+ <div id="clock" aria-live="polite"></div>
+ <div id="phrase"></div>
+ <div id="playBar">
+ <span id="tip">轻点放烟花　·　长按画爱心</span>
+ <button id="count" class="caption">一起倒数</button>
  </div>
- <div class="talk" aria-live="polite"><span id="who"></span><p id="line"></p></div>
- <div class="bottom"><p class="hint">点一点兔兔和猫猫，听听他们说什么</p><button class="cta" id="meetNext">大能猫呢？</button></div>
-</section>
-<section id="stars" hidden>
- <div class="heading"><div id="progress" class="kicker">心 动 星 光</div><h1 id="starsTitle">点亮五颗星</h1></div>
- <div class="constellation">
-  <svg id="trail" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="" /></svg>
-  <div id="points"></div>
+ <button id="seal" aria-label="拆开大能猫的信" hidden><img alt="" fetchpriority="low" src="media/note.webp"><span>拆开大能猫的信</span></button>
+ <div id="endTools" hidden>
+  <button id="again">再放一场</button><button id="save"><svg viewBox="0 0 24 24"><path d="M3 8V4h4m10 0h4v4m0 8v4h-4M7 20H3v-4"/><circle cx="12" cy="12" r="4.2"/></svg>留住这一刻</button><button id="back">回到船头</button>
  </div>
- <div class="bottom"><p id="starLine" class="copy" aria-live="polite">每一颗，都藏着一句悄悄话。</p><div class="place"><span id="starsHint" class="hint">轻触星星</span><button id="toWish" class="cta" hidden>一起去放灯</button></div></div>
-</section>
-<section id="wish" hidden>
- <div class="heading"><div class="kicker">江 畔 许 愿</div><h1>这盏灯，留给你。</h1></div>
- <svg class="lantern" viewBox="0 0 126 160"><use href="#lamp"/></svg>
- <div class="wishPanel">
-  <p>你的愿望可以保密。<br>我的嘛，等会儿告诉你。</p>
-  <label for="words" class="field"><textarea id="words" rows="2" maxlength="100" autocomplete="off" placeholder="写下心愿，或在心里默念…" aria-label="你的新年心愿"></textarea></label>
-  <div class="hint">心愿不会上传，放飞后就会消失</div>
-  <button id="send" class="cta">放飞心愿灯</button>
- </div>
-</section>
-<section id="sky" hidden>
- <button id="freeSky" aria-label="点天空放烟花，长按放爱心烟花"></button>
- <div id="prelude" class="bottom"><p class="copy">贵贵，第一朵烟花交给你。</p><p class="hint">点一下夜空，长按还有个小秘密</p><button id="countIn" class="cta">一起倒数</button></div>
- <div id="countdown" aria-live="polite"></div>
- <canvas id="skyWords" aria-hidden="true"></canvas>
- <div id="subtitle" aria-live="polite"></div>
- <div id="post" class="bottom" hidden>
-   <p class="copy">谢谢你，陪我走过 2026。</p>
-   <button id="read" class="cta"><svg viewBox="0 0 28 20"><path d="M1 1H27V19H1ZM1 1L14 12 27 1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>拆开大能猫的信</button>
-   <button id="againShow" class="link">再看一次烟花</button>
- </div>
-</section>
-<section id="letter" hidden>
- <article id="paper">
-  <div class="date">二〇二六 <b>·</b> 岁末</div>
-  <h2>贵贵，</h2><p id="letterText"></p>
-  <div id="from">大能猫 <svg><use href="#paw"/></svg></div>
-  <button id="skip" class="link">展开整封信</button>
- </article>
- <button class="cta" id="surprise" hidden>贵贵，你快看</button>
-</section>
-<section id="end" hidden>
- <div id="lastWords"><div class="kicker">贵贵　与　大能猫</div><h1>下一场烟花，<br>还想陪你看。</h1></div>
- <div id="finalActions" class="bottom">
- <div class="nest"><span class="portrait bunny"><img src="media/bunny.webp" alt="贵贵兔"></span><span class="portrait cat"><img src="media/cat.webp" alt="大能猫"></span><b>♡</b></div>
- <button id="card" class="cta">保存跨年纪念卡</button>
- <div><button id="more" class="link">再放烟花</button><button id="restart" class="link">从头再看</button></div>
- </div>
-</section>
-<aside hidden id="cardView" role="dialog" aria-modal="true" aria-label="专属跨年纪念卡">
-  <button id="close" aria-label="关闭纪念卡">×</button><img id="keepsake" alt="贵贵的跨年纪念卡"><span>长按图片保存到手机</span><a class="cta" id="download" download="贵贵和大能猫-2027.png">下载纪念卡</a>
-</aside>
+</div>
+<button id="sound" aria-label="开启音乐" aria-pressed="false"><svg viewBox="0 0 30 30"><path d="M12 21V8l11-3v13M12 11l11-3"/><ellipse cx="8.7" cy="21.4" rx="3.3" ry="2.5" transform="rotate(-19 8.7 21.4)"/><ellipse cx="19.7" cy="18.5" rx="3.3" ry="2.5" transform="rotate(-19 19.7 18.5)"/></svg></button>
 <div id="toast" role="status" hidden></div>
-</main></body></html>
+<dialog id="editor">
+ <form method="dialog">
+ <label for="wish">许一个愿，交给这盏灯。</label>
+ <textarea rows="3" id="wish" spellcheck="false" autocomplete="off" maxlength="100" placeholder="愿新的一年……"></textarea>
+ <small>只有你能看到。放灯后，文字会消失。</small>
+ <div><button value="forget">心里默念</button><button value="done">放入灯中</button></div>
+ </form>
+</dialog>
+<dialog id="note">
+ <article>
+ <div class="inkStamp">岁末</div>
+ <h2>贵贵，</h2>
+ <div id="lines">
+ <p>有时候，碰到一件好玩的事，<br>我心里冒出的第一句话就是，<br>「这个得讲给贵贵听。」</p>
+ <p>本来笑一下就过去了。<br>一想到还能讲给你听，<br>就又开心了一次。</p>
+ <p>谢谢你，陪我走过 2026。</p>
+ <p>刚才你放灯时，我也许了个愿。<br>想知道吗？抬头看。</p>
+ <div class="signed">大能猫 <svg viewBox="0 0 32 32"><g fill="currentColor"><ellipse cx="6" cy="13" rx="3" ry="4"/><ellipse cx="13" cy="7" rx="3" ry="4"/><ellipse cx="21" cy="7" rx="3" ry="4"/><ellipse cx="27" cy="14" rx="3" ry="4"/><path d="M8 20Q16 6 24 20C30 27 24 31 19 28Q16 26 13 28C6 31 2 26 8 20Z"/></g></svg></div>
+ </div>
+ <button id="look">抬头看</button>
+ </article>
+</dialog>
+<dialog id="photo">
+ <button class="x" aria-label="关闭">×</button><img alt="贵贵与兔兔、大能猫的跨年纪念画" id="artPrint">
+ <div><span>长按图片保存</span><a id="download" download="陪你看烟花-2027.png">下载纪念画</a></div>
+</dialog>
+</main>
+</body></html>

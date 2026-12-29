@@ -43,7 +43,12 @@
     constructor(canvas){
       this.canvas=canvas;this.g=canvas.getContext("2d");
       this.active=false;this.id=0;this.turn=0;this.stars=[];
-      for(let i=0;i<68;i++)this.stars.push([rnd(),rnd()*.55,between(1.3,3.7),rnd()*tau,between(.5,2.3)]);
+      this.afterglow=Array.from({length:226},(_,i)=>{
+        const [x,y]=heartPoint((i+rnd()*.75)/226);
+        const offset=(rnd()-.5)*(i%4===0?.16:.042);
+        return [x*(1+offset),y*(1+offset),rnd()*tau,between(.82,1.24),i%5===0?4:i%3===0?2:1];
+      });
+      for(let i=0;i<68;i++)this.stars.push([rnd(),rnd()*.46,between(1.3,3.7),rnd()*tau,between(.5,2.3)]);
       this.loop=tm=>{
         if(!this.active)return;
         this.id=requestAnimationFrame(this.loop);
@@ -55,7 +60,45 @@
       };
       this.reset();this.resize();
     }
-    reset(){this.rockets=[];this.shells=[];this.queue=[];this.last=-1e4}
+    reset(){this.rockets=[];this.shells=[];this.queue=[];this.last=-1e4;this.heartAt=0;this.redrawAt=0}
+    keepHeart(motion){
+      this.heartAt=performance.now()+1760;
+      this.still=!motion;
+    }
+    clearForDrawing(){
+      if(this.heartAt)this.redrawAt=performance.now()+3380;
+    }
+    starlight(tm){
+      const elapsed=tm-Math.max(this.heartAt,this.redrawAt);
+      if(!this.heartAt||elapsed<0)return;
+      const fade=clamp(elapsed/1020),k=this.still?0:tm*.001;
+      const cx=this.w*.5,cy=this.h*.196,r=this.scale*(.267+.0028*Math.sin(k*1.54)+.05*(1-fade));
+      const g=this.g;
+      g.globalAlpha=fade*.19;
+      g.drawImage(haze[1],cx-r*1.56,cy-r*1.56,r*3.12,r*3.12);
+      for(const [dx,dy,p,v,c] of this.afterglow){
+        const x=cx+dx*r,y=cy+dy*r;
+        const flicker=.72+.27*Math.sin(k*2.4*v+p);
+        const a=fade*flicker;
+        this.light(x,y,22*this.dot*v,c,.21*a);
+        this.light(x,y,8.5*this.dot*v,c,a);
+        const shine=Math.pow(Math.max(0,Math.cos(p*3+k*v*1.33)),48);
+        if(shine>.12){
+          this.light(x,y,15*this.dot,4,shine*a);
+          const size=(3+4*shine)*this.dot;
+          g.strokeStyle='#ffe9b8';g.lineWidth=.62*this.dot;g.globalAlpha=shine*a;
+          g.beginPath();g.moveTo(x-size*.6,y);g.lineTo(x+size*.6,y);
+          g.moveTo(x,y-size);g.lineTo(x,y+size);g.stroke();
+        }
+      }
+      g.save();
+      g.font=(this.scale*.086)+'px Georgia, "Times New Roman", serif';
+      g.textAlign='center';g.textBaseline='middle';
+      g.shadowColor='#ff7f5d';g.shadowBlur=9*this.dot;
+      g.globalAlpha=.94*fade;g.fillStyle='#ffe8bc';
+      for(let i=0;i<4;i++)g.fillText('2027'[i],cx+(i-1.5)*this.scale*.05,cy-r*.06);
+      g.restore();
+    }
     resize(){
       const box=this.canvas.getBoundingClientRect();
       const w=box.width,h=box.height;
@@ -113,7 +156,7 @@
         [1830,.86,.242,0,.125,4,690],
         [2080,.37,.405,2,.146,0,550],
         [2230,.66,.395,0,.136,1,560],
-        [2880,.50,.289,1,.416,1,1070],
+        [2880,.50,.248,1,.416,1,1070],
         [5670,.19,.376,0,.165,0,580],
         [5790,.82,.356,0,.159,1,600],
         [6050,.30,.165,0,.167,3,770],
@@ -126,7 +169,7 @@
     launch(x,y,type,radius,pal,at,delay){
       if(this.rockets.length>=8)this.rockets.shift();
       this.rockets.push({x,y,type,radius,pal,at,delay,
-        from:this.w*.5+(x-this.w*.5)*.48, bend:between(-1,1)*this.scale*.05});
+        from:this.w*(x<this.w*.5?.24:.76)+(x-this.w*.5)*.12, bend:between(-1,1)*this.scale*.05});
     }
     explode(x,y,type,radius,pal,at){
       const s=this.scale, r=radius*s, colors=palettes[pal], heart=type===1, willow=type===2;
@@ -177,7 +220,7 @@
     trail(o,u,side){
       const a=1-u;
       const x=o.x+(o.from-o.x)*a+Math.sin(Math.PI*u)*(o.bend+side*this.scale*.065*Math.cos(u*5.5));
-      return [x,o.y+(this.h*.69-o.y)*Math.pow(a,1.48)];
+      return [x,o.y+(this.h*.558-o.y)*Math.pow(a,1.48)];
     }
     comet(o,t,side){
       const k=t/o.delay, col=side<0?0:palettes[o.pal][0],g=this.g;
@@ -198,20 +241,20 @@
       const g=this.g,s=this.scale;
       const spread=Math.min(o.r*.73,s*.22), strength=a*(.64+.36*Math.exp(-3*t));
       g.globalAlpha=.42*strength;
-      g.drawImage(haze[o.colors[0]],o.x-spread*.54,this.h*.685,spread*1.08,this.h*.27);
+      g.drawImage(haze[o.colors[0]],o.x-spread*.54,this.h*.559,spread*1.08,this.h*.10);
       g.fillStyle=ink[o.colors[0]];
       for(let i=0;i<54;i++){
         const p=(i+.25)/54, z=t*3+o.spark+i*16.1;
         const x=o.x+spread*(.31*Math.sin(z*.53)+.36*Math.sin(z*1.4))*p;
         const width=spread*(.07+.67*(1-p))*(.65+.45*Math.cos(z));
         g.globalAlpha=.75*strength*(1-p)*(.74+.23*Math.cos(z*1.77));
-        g.fillRect(x-width*.5,this.h*(.702+p*.245)+Math.sin(z)*1.6,width,this.dot*rippleWidth(i)*1.4);
+        g.fillRect(x-width*.5,this.h*(.578+p*.09)+Math.sin(z)*1.6,width,this.dot*rippleWidth(i)*1.4);
       }
     }
     flower(o,t){
       const g=this.g, heart=o.type===1, willow=o.type===2;
       const envelope=clamp((o.life-t)/1.05);
-      this.reflect(o,t,envelope);
+      g.save();g.beginPath();g.rect(0,this.h*.55,this.w*.31,this.h*.11);g.rect(this.w*.67,this.h*.55,this.w*.33,this.h*.11);g.clip();this.reflect(o,t,envelope);g.restore();
       const flash=Math.exp(-7.2*t);
       g.globalAlpha=.17*envelope+.43*flash;
       g.drawImage(haze[o.colors[0]],o.x-o.r*1.65,o.y-o.r*1.65,o.r*3.3,o.r*3.3);
@@ -264,6 +307,7 @@
       for(const s of this.stars){
         this.light(s[0]*this.w,s[1]*this.h,s[2]*this.dot,4,.4+.31*Math.sin(s[3]+tm*.001*s[4]));
       }
+      if(this.heartAt)this.starlight(tm);
       while(this.queue.length&&tm-this.cue>=this.queue[0][0]){
         const [dt,x,y,type,r,pal,duration]=this.queue.shift();
         this.launch(x*this.w,y*this.h,type,r,pal,this.cue+dt,duration);

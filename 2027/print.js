@@ -7,12 +7,12 @@ window.makeCard = async function makeCard() {
   });
   const title = '贵贵，新年快乐', thanks = '谢谢你，陪我走过 2026。';
   const wish = '下一场烟花，还想陪你看。', name = '大能猫';
-  const [moon, bunny, cat] = await Promise.all([
-    load('moon'), load('bunny'), load('cat'),
+  const [moon] = await Promise.all([
+    load('boat'),
     document.fonts?.load('48px Song', title + thanks + wish + name).catch(() => {})
   ]);
   const canvas = document.createElement('canvas');
-  const w = canvas.width = 1080, h = canvas.height = 1920;
+  const w = canvas.width = 1080, h = canvas.height = 2286;
   const g = canvas.getContext('2d');
   g.imageSmoothingQuality = 'high';
   g.drawImage(moon, 0, 0, w, h);
@@ -119,16 +119,12 @@ window.makeCard = async function makeCard() {
     }
     if(i%14===0)glint(X,Y,7+random()*11,'#ffe0ae');
   }
-  for(let i=0;i<165;i++){
-    const r=(random()-.5)*435, t=random();
-    spot(540+r,1345+t*223,.57+random()*1.5,'#ff9280',.5*(1-t));
-  }
   g.restore();
 
-  const fade=g.createLinearGradient(0,1320,0,h);
+  const fade=g.createLinearGradient(0,1860,0,h);
   fade.addColorStop(0,'#160d2300'); fade.addColorStop(.34,'#170e23ad');
   fade.addColorStop(.64,'#150b20d7'); fade.addColorStop(1,'#0f0a1dad');
-  g.fillStyle=fade; g.fillRect(0,1320,w,h-1320);
+  g.fillStyle=fade; g.fillRect(0,1860,w,h-1860);
 
   function line(text,y,size,spacing,color,font='Song,"Songti SC","Noto Serif CJK SC",serif') {
     g.save();
@@ -143,46 +139,10 @@ window.makeCard = async function makeCard() {
     g.restore();
   }
   line('2027',397,106,6,'#fff0c5','Georgia,"Times New Roman",serif');
-  line(title,755,75,7,'#ffebc9');
+  line(title,813,67,6,'#ffebc9');
 
-  function locket(image,x,sx,sy,sw) {
-    g.save();
-    const y=937,r=73;
-    glow(x,y,r*1.72,'#ffa17c',.24);
-    spot(x,y,r+7,'#ffdfaa');
-    spot(x,y,r+5,'#562f47');
-    spot(x,y,r+2,'#ffdeb0');
-    circle(x,y,r);g.clip();
-    g.drawImage(image,sx,sy,sw,sw,x-r,y-r,r*2,r*2);
-    g.restore();
-  }
-  // Use just the inner photograph within the rabbit's original profile ring.
-  locket(bunny,430,58,59,343);
-  locket(cat,650,30,30,1140);
-  function miniature(x,y,s) {
-    g.save();g.translate(x,y);g.scale(s,s);
-    glow(0,0,39,'#ff7a70',.34);
-    g.globalAlpha=1;
-    g.fillStyle='#ffb59e';g.beginPath();g.moveTo(0,-7);
-    g.bezierCurveTo(-10,-26,-36,-6,0,17);
-    g.bezierCurveTo(36,-6,10,-26,0,-7);g.fill();
-    g.restore();
-  }
-  miniature(540,936,1);
-  g.save();
-  for(const dir of [-1,1]){
-    for(const [y,left,right] of [[937,203,335],[1786,104,206]]) {
-      const a=540+dir*left,b=540+dir*right;
-      const gold=g.createLinearGradient(a,0,b,0);
-      gold.addColorStop(0,'#ffe7ae');gold.addColorStop(1,'#ffe7ae00');
-      stroke(a,y,b,y,1.2,gold,.86);
-      glint(a+dir*18,y,10,'#ffdf9e');
-      spot(a+dir*35,y,2,'#ffe6ae',.9);
-    }
-  }
-  g.restore();
-  line(thanks,1560,51,3,'#ffeacb');
-  line(wish,1655,51,3,'#ffeacb');
-  line(name,1786,37,9,'#f8bc9f');
+  line(thanks,2012,48,4,'#ffeacb');
+  line(wish,2093,48,4,'#ffeacb');
+  line('大能猫',2192,33,8,'#f6c39d');
   return canvas.toDataURL('image/png');
 };
